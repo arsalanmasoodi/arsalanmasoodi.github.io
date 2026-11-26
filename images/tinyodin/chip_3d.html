@@ -2,57 +2,95 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>TinyODIN Sky130A — 3D Chip Explorer</title>
+    <title>TinyODIN 3D Layout</title>
     <style>
-        body { margin: 0; overflow: hidden; background: #07090e; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        #info {
-            position: absolute; top: 16px; left: 16px; color: #fff;
-            background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(14px);
-            padding: 18px 22px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.14);
-            box-shadow: 0 16px 40px rgba(0,0,0,0.7); width: 330px; z-index: 100;
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; overflow: hidden;
+            background: #090a0f;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #d1d5db;
         }
-        h2 { margin: 0 0 4px 0; font-size: 19px; color: #38bdf8; font-weight: 700; }
-        p { margin: 3px 0; font-size: 12px; color: #94a3b8; }
-        .tab-bar { display: flex; gap: 6px; margin-top: 12px; margin-bottom: 12px; }
-        .tab-btn {
-            flex: 1; padding: 7px; font-size: 11.5px; font-weight: 700; border-radius: 6px;
-            cursor: pointer; text-align: center; border: 1px solid #334155;
-            background: #1e293b; color: #94a3b8; transition: all 0.2s ease;
+        /* Minimal, compact floating controls (dark neutral, no ugly blue box) */
+        #panel {
+            position: absolute; top: 12px; left: 12px;
+            background: rgba(18, 20, 26, 0.85);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+            width: 215px;
+            z-index: 100;
         }
-        .tab-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
-        .layer-controls { border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 10px; }
-        .layer-toggle {
-            display: flex; align-items: center; justify-content: space-between;
-            margin-bottom: 7px; padding: 5px 8px; border-radius: 6px;
-            background: rgba(255, 255, 255, 0.04); cursor: pointer; user-select: none;
+        .header-title {
+            font-size: 13px; font-weight: 600; color: #f3f4f6;
+            margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;
+        }
+        .tab-group {
+            display: flex; gap: 4px; margin-bottom: 8px;
+            background: rgba(0,0,0,0.3); padding: 2px; border-radius: 6px;
+        }
+        .tab {
+            flex: 1; padding: 4px 0; font-size: 10.5px; font-weight: 500;
+            text-align: center; border-radius: 4px; cursor: pointer; color: #9ca3af;
+            transition: all 0.15s ease; user-select: none;
+        }
+        .tab.active {
+            background: #272a37; color: #f9fafb; font-weight: 600;
+        }
+        /* Minimal Layer Row */
+        .layer-item {
+            display: flex; align-items: center;
+            padding: 3px 4px; margin-bottom: 2px; border-radius: 4px;
+            cursor: pointer; user-select: none;
+            transition: opacity 0.15s ease, background 0.15s ease;
+        }
+        .layer-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .layer-item.disabled {
+            opacity: 0.35;
+        }
+        /* Color Swatch with built-in checkmark */
+        .swatch {
+            width: 14px; height: 14px; border-radius: 3px;
+            margin-right: 8px; flex-shrink: 0;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 9px; font-weight: 800; color: #ffffff;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.8);
             transition: all 0.15s ease;
         }
-        .layer-toggle:hover { background: rgba(255, 255, 255, 0.1); }
-        .layer-left { display: flex; align-items: center; }
-        .dot { width: 13px; height: 13px; border-radius: 3px; margin-right: 10px; display: inline-block; flex-shrink: 0; }
-        .layer-name { font-size: 12px; font-weight: 500; color: #f1f5f9; }
-        input[type="checkbox"] { cursor: pointer; accent-color: #38bdf8; width: 16px; height: 16px; }
-        .controls-hint { margin-top: 12px; font-size: 11px; color: #64748b; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 8px; }
+        .layer-item.disabled .swatch {
+            filter: grayscale(80%);
+        }
+        .layer-label {
+            font-size: 11px; color: #e5e7eb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .hint {
+            font-size: 9.5px; color: #6b7280; margin-top: 6px; padding-top: 5px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06); text-align: center;
+        }
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 </head>
 <body>
-    <div id="info">
-        <h2>TinyODIN Sky130A</h2>
-        <p id="desc-text"><strong>Full Die View:</strong> 3.80 mm × 2.50 mm Floorplan & Interconnects</p>
-        
-        <div class="tab-bar">
-            <div class="tab-btn" onclick="switchView('macro')">1. Full Chip Die</div>
-            <div class="tab-btn active" onclick="switchView('micro')">2. True Standard Cells (Zoom)</div>
+    <div id="panel">
+        <div class="header-title">
+            <span>TinyODIN 3D</span>
+            <span style="font-size: 10px; color: #9ca3af; font-weight: normal;">Sky130</span>
         </div>
 
-        <div id="controls-container" class="layer-controls"></div>
-
-        <div class="controls-hint">
-            • <strong>Rotate:</strong> Left Mouse Drag<br>
-            • <strong>Pan:</strong> Right Mouse Drag | <strong>Zoom:</strong> Scroll Wheel
+        <div class="tab-group">
+            <div class="tab" onclick="switchView('macro')">Full Die</div>
+            <div class="tab active" onclick="switchView('micro')">Transistor Cells</div>
         </div>
+
+        <div id="layer-list"></div>
+
+        <div class="hint">Rotate: Drag &nbsp;|&nbsp; Pan: Right-Click &nbsp;|&nbsp; Zoom: Scroll</div>
     </div>
 
     <script>
@@ -61,9 +99,9 @@
 
         let currentView = 'micro';
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x07090e);
+        scene.background = new THREE.Color(0x090a0f);
 
-        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 50000);
+        const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 50000);
         const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(window.devicePixelRatio);
@@ -74,12 +112,12 @@
         controls.enableDamping = true;
         controls.dampingFactor = 0.05;
 
-        // Lighting
-        scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-        const dir1 = new THREE.DirectionalLight(0xffffff, 0.9);
-        dir1.position.set(200, 200, 300);
+        // Warm, natural studio lighting
+        scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+        const dir1 = new THREE.DirectionalLight(0xfff5ea, 0.85);
+        dir1.position.set(200, 250, 300);
         scene.add(dir1);
-        const dir2 = new THREE.DirectionalLight(0x38bdf8, 0.6);
+        const dir2 = new THREE.DirectionalLight(0xa5c4d4, 0.45);
         dir2.position.set(-200, -200, 200);
         scene.add(dir2);
 
@@ -91,15 +129,15 @@
         const macroMeshes = {};
         const microMeshes = {};
 
-        // Build Macro Model
+        // Material palettes (refined matte/metallic finish)
         const macroMats = {
-            'Substrate': new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85, metalness: 0.15 }),
-            'SRAM_Synaptic_2KB': new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.35, metalness: 0.5 }),
-            'SRAM_Neuron_1KB': new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.35, metalness: 0.6 }),
-            'Digital_Logic_Core': new THREE.MeshStandardMaterial({ color: 0xa855f7, roughness: 0.45, metalness: 0.4 }),
-            'Metal5_Pads': new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.25, metalness: 0.85 }),
-            'Metal4_PowerGrid': new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.35, metalness: 0.75, transparent: true, opacity: 0.85 }),
-            'Metal3_Routing': new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4, metalness: 0.65, transparent: true, opacity: 0.9 })
+            'Substrate': new THREE.MeshStandardMaterial({ color: 0x13151b, roughness: 0.9, metalness: 0.1 }),
+            'SRAM_Synaptic_2KB': new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.45, metalness: 0.4 }),
+            'SRAM_Neuron_1KB': new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.45, metalness: 0.4 }),
+            'Digital_Logic_Core': new THREE.MeshStandardMaterial({ color: 0xa855f7, roughness: 0.5, metalness: 0.35 }),
+            'Metal5_Pads': new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.8 }),
+            'Metal4_PowerGrid': new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.4, metalness: 0.7, transparent: true, opacity: 0.8 }),
+            'Metal3_Routing': new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4, metalness: 0.6, transparent: true, opacity: 0.85 })
         };
 
         Object.keys(macroData.groups).forEach(name => {
@@ -120,15 +158,14 @@
             macroMeshes[name] = mesh;
         });
 
-        // Build Microscopic True GDS Tile Model
         const microMats = {
-            'Substrate': new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85, metalness: 0.15 }),
-            'Poly_Gates': new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4, metalness: 0.5 }),
-            'Metal1_Rails': new THREE.MeshStandardMaterial({ color: 0xa855f7, roughness: 0.35, metalness: 0.6 }),
-            'Metal2_Wires': new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.35, metalness: 0.6 }),
-            'Metal3_Wires': new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35, metalness: 0.7 }),
-            'Vias_1_2': new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.3, metalness: 0.85 }),
-            'Vias_2_3': new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.3, metalness: 0.85 })
+            'Substrate': new THREE.MeshStandardMaterial({ color: 0x13151b, roughness: 0.9, metalness: 0.1 }),
+            'Poly_Gates': new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.45, metalness: 0.4 }),
+            'Metal1_Rails': new THREE.MeshStandardMaterial({ color: 0xa855f7, roughness: 0.4, metalness: 0.5 }),
+            'Metal2_Wires': new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.4, metalness: 0.5 }),
+            'Metal3_Wires': new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4, metalness: 0.6 }),
+            'Vias_1_2': new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.3, metalness: 0.8 }),
+            'Vias_2_3': new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.3, metalness: 0.8 })
         };
 
         Object.keys(microData.groups).forEach(name => {
@@ -149,77 +186,91 @@
             microMeshes[name] = mesh;
         });
 
-        const macroLabels = [
-            { id: 'Metal4_PowerGrid', label: 'Metal 4 (Power Grid)', color: '#3b82f6' },
-            { id: 'Metal5_Pads', label: 'Metal 5 (Straps & IO)', color: '#eab308' },
-            { id: 'Metal3_Routing', label: 'Metal 3 (Global Routing)', color: '#f97316' },
-            { id: 'SRAM_Synaptic_2KB', label: '16× 2KB Synaptic SRAMs', color: '#10b981' },
+        const macroLayers = [
+            { id: 'Metal4_PowerGrid', label: 'M4 Power Grid', color: '#3b82f6' },
+            { id: 'Metal5_Pads', label: 'M5 Straps & IO', color: '#f59e0b' },
+            { id: 'Metal3_Routing', label: 'M3 Signal Routing', color: '#f97316' },
+            { id: 'SRAM_Synaptic_2KB', label: '16× 2KB SRAMs', color: '#22c55e' },
             { id: 'SRAM_Neuron_1KB', label: '1× 1KB Neuron SRAM', color: '#06b6d4' },
-            { id: 'Digital_Logic_Core', label: 'Digital SNN Spine / ALU', color: '#a855f7' },
-            { id: 'Substrate', label: 'Silicon Substrate Base', color: '#334155' }
+            { id: 'Digital_Logic_Core', label: 'LIF ALU Core', color: '#a855f7' },
+            { id: 'Substrate', label: 'Substrate Base', color: '#4b5563' }
         ];
 
-        const microLabels = [
-            { id: 'Metal3_Wires', label: 'Metal 3 (Signal Routing)', color: '#f97316' },
+        const microLayers = [
+            { id: 'Metal3_Wires', label: 'Metal 3 (Global)', color: '#f97316' },
             { id: 'Vias_2_3', label: 'Via 2 (M2 ↔ M3)', color: '#9ca3af' },
-            { id: 'Metal2_Wires', label: 'Metal 2 (Cell Routing)', color: '#22c55e' },
+            { id: 'Metal2_Wires', label: 'Metal 2 (Interconnect)', color: '#22c55e' },
             { id: 'Vias_1_2', label: 'Via 1 (M1 ↔ M2)', color: '#d1d5db' },
-            { id: 'Metal1_Rails', label: 'Metal 1 (Power & Cell Pins)', color: '#a855f7' },
-            { id: 'Poly_Gates', label: 'Polysilicon (Transistor Gates)', color: '#ef4444' },
-            { id: 'Substrate', label: 'Silicon Substrate', color: '#334155' }
+            { id: 'Metal1_Rails', label: 'Metal 1 (Cell Rails)', color: '#a855f7' },
+            { id: 'Poly_Gates', label: 'Poly Transistor Gates', color: '#ef4444' },
+            { id: 'Substrate', label: 'Silicon Substrate', color: '#4b5563' }
         ];
 
-        function renderControls(items, isMicro) {
-            const container = document.getElementById('controls-container');
-            let html = '<div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; margin-bottom: 8px; font-weight: 600;">Toggle Layer Visibility:</div>';
-            items.forEach(item => {
-                html += `
-                <div class="layer-toggle" onclick="toggleLayer('${item.id}', ${isMicro})">
-                    <div class="layer-left">
-                        <span class="dot" style="background:${item.color}"></span>
-                        <span class="layer-name">${item.label}</span>
-                    </div>
-                    <input type="checkbox" id="chk_${item.id}" checked onclick="event.stopPropagation(); toggleLayer('${item.id}', ${isMicro})">
-                </div>`;
+        // State tracking for visibility
+        const layerState = {};
+
+        function renderLayerList(layers, isMicro) {
+            const listEl = document.getElementById('layer-list');
+            listEl.innerHTML = '';
+            layers.forEach(item => {
+                if (layerState[item.id] === undefined) {
+                    layerState[item.id] = true;
+                }
+                const isVisible = layerState[item.id];
+                const div = document.createElement('div');
+                div.className = 'layer-item' + (isVisible ? '' : ' disabled');
+                div.id = 'row_' + item.id;
+                div.onclick = () => toggleLayer(item.id, isMicro);
+
+                div.innerHTML = `
+                    <div class="swatch" style="background:${item.color}">${isVisible ? '✓' : ''}</div>
+                    <span class="layer-label">${item.label}</span>
+                `;
+                listEl.appendChild(div);
             });
-            container.innerHTML = html;
         }
 
-        window.toggleLayer = function(name, isMicro) {
-            const chk = document.getElementById('chk_' + name);
-            if (!chk) return;
-            const visible = !chk.checked;
-            chk.checked = visible;
+        window.toggleLayer = function(layerId, isMicro) {
+            layerState[layerId] = !layerState[layerId];
+            const isVisible = layerState[layerId];
+            const row = document.getElementById('row_' + layerId);
+            if (row) {
+                if (isVisible) {
+                    row.classList.remove('disabled');
+                    row.querySelector('.swatch').textContent = '✓';
+                } else {
+                    row.classList.add('disabled');
+                    row.querySelector('.swatch').textContent = '';
+                }
+            }
             const map = isMicro ? microMeshes : macroMeshes;
-            if (map[name]) map[name].visible = visible;
+            if (map[layerId]) {
+                map[layerId].visible = isVisible;
+            }
         };
 
         window.switchView = function(view) {
             currentView = view;
-            const tabs = document.querySelectorAll('.tab-btn');
+            const tabs = document.querySelectorAll('.tab');
             if (view === 'micro') {
                 tabs[0].classList.remove('active');
                 tabs[1].classList.add('active');
                 macroGroup.visible = false;
                 microGroup.visible = true;
-                document.getElementById('desc-text').innerHTML = '<strong>True Standard Cell Core:</strong> Actual transistor poly gates, vias & metal wires (35 µm tile)';
-                renderControls(microLabels, true);
+                renderLayerList(microLayers, true);
 
-                // Set camera for microscopic tile (35 um)
                 camera.position.set(17.5, -35, 45);
                 camera.up.set(0, 0, 1);
                 controls.target.set(17.5, 17.5, 1.5);
-                controls.maxDistance = 500;
+                controls.maxDistance = 600;
                 controls.minDistance = 2;
             } else {
                 tabs[0].classList.add('active');
                 tabs[1].classList.remove('active');
                 macroGroup.visible = true;
                 microGroup.visible = false;
-                document.getElementById('desc-text').innerHTML = '<strong>Full Die Floorplan:</strong> 3.80 mm × 2.50 mm with 17 SRAMs & Interconnects';
-                renderControls(macroLabels, false);
+                renderLayerList(macroLayers, false);
 
-                // Set camera for full chip (3800 um)
                 camera.position.set(1900, -2800, 3200);
                 camera.up.set(0, 0, 1);
                 controls.target.set(1900, 1250, 0);
@@ -229,7 +280,6 @@
             controls.update();
         };
 
-        // Start in True Microscopic view
         switchView('micro');
 
         window.addEventListener('resize', () => {
